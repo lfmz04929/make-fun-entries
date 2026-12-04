@@ -1,30 +1,50 @@
-"""Hand the one-line joke to the contest grader."""
+"""Copy the laugh-off line out of the snapshot for grading."""
 
-from pathlib import Path
+import os as host
+from pathlib import Path as FsPath
 
-JOKE_SOURCE = "ENTRY.txt"
-GRADE_ROOT = Path("/output")
-GRADE_LEAF = "entry.txt"
-
-
-def collect_joke(workspace):
-    # The joke stays one UTF-8 sentence with a single trailing newline.
-    raw_text = (Path(workspace) / JOKE_SOURCE).read_text(encoding="utf-8")
-    unix_text = raw_text.replace("\r\n", "\n").replace("\r", "\n")
-    punchline = unix_text.strip("\n")
-    if not punchline or "\n" in punchline:
-        raise ValueError("joke entry must be one non-empty line")
-    return punchline + "\n"
+NOTE_NAME = "ENTRY.txt"
+RESULT_NAME = "entry.txt"
+JOKE_ENCODING = "utf-8"
 
 
-def stash_joke(workspace=None):
-    folder = Path.cwd() if workspace is None else Path(workspace)
-    joke = collect_joke(folder)
-    GRADE_ROOT.mkdir(parents=True, exist_ok=True)
-    written = GRADE_ROOT / GRADE_LEAF
-    written.write_bytes(joke.encode("utf-8"))
-    return written
+def locate_snapshot() -> FsPath:
+    override = host.environ.get("MAKEFUN_BOT_DIR")
+    if override is not None:
+        return FsPath(override)
+    here = FsPath(__file__).resolve()
+    return here.parent
 
 
-if __name__ == "__main__":
-    stash_joke()
+def locate_output() -> FsPath:
+    override = host.environ.get("MAKEFUN_OUTPUT_DIR")
+    if override is not None:
+        return FsPath(override)
+    return FsPath("/output")
+
+
+def validated_joke(snapshot: FsPath) -> str:
+    contents = (snapshot / NOTE_NAME).read_text(encoding=JOKE_ENCODING)
+    unified = contents.replace("\r\n", "\n").replace("\r", "\n")
+    only_line = unified.strip("\n")
+    if only_line == "" or ("\n" in only_line):
+        raise ValueError(
+            "joke entry must be one non-empty line"
+        )
+    return f"{only_line}\n"
+
+
+def write_graded_joke() -> FsPath:
+    sink = locate_output()
+    sink.mkdir(parents=True, exist_ok=True)
+    graded = sink / RESULT_NAME
+    graded.write_text(
+        validated_joke(locate_snapshot()),
+        encoding=JOKE_ENCODING,
+        newline="\n",
+    )
+    return graded
+
+
+if __name__ == "__main__":  # production entrypoint
+    write_graded_joke()
