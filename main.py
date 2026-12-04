@@ -1,6 +1,6 @@
 from pathlib import Path
 
-TEXT = "Our 'quick sync' has now outlived two managers, one strategy, and the original Slack thread it was meant to close."
+TEXT = '🫠'
 
 
 def main() -> None:
