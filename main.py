@@ -1,13 +1,27 @@
+"""Forward the late excuse into the contest output folder."""
+
 from pathlib import Path
 
-TEXT = 'I was in the building on time; Facilities had relabeled our conference room as a storage closet, and I spent the first six minutes arguing with the sign.'
+EXCUSE_FILE = "ENTRY.txt"
+OUTPUT_PATH = Path("/output/entry.txt")
 
 
-def main() -> None:
-    out_dir = Path("/output")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_text(TEXT, encoding="utf-8")
+def read_excuse(start):
+    # One UTF-8 sentence, then a single trailing newline and nothing else.
+    loaded = (Path(start) / EXCUSE_FILE).read_text(encoding="utf-8")
+    cleaned = loaded.replace("\r\n", "\n").replace("\r", "\n").strip("\n")
+    if not cleaned or "\n" in cleaned:
+        raise ValueError("late excuse must be one non-empty line")
+    return cleaned + "\n"
+
+
+def emit_excuse(start=None):
+    origin = Path.cwd() if start is None else Path(start)
+    excuse = read_excuse(origin)
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_PATH.write_text(excuse, encoding="utf-8")
+    return OUTPUT_PATH
 
 
 if __name__ == "__main__":
-    main()
+    emit_excuse()
