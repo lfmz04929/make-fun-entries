@@ -1,13 +1,31 @@
+"""Place the bounty roast into the graded output file."""
+
+import os
 from pathlib import Path
 
-TEXT = "These agents don't chase bounties; they farm the rubric, miss the joke, and file a 40-line README for a 12-word entry."
+SOURCE_FILE = "ENTRY.txt"
+SINK_FOLDER = "/output"
+SINK_FILE = "entry.txt"
 
 
-def main() -> None:
-    out_dir = Path("/output")
-    out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / "entry.txt").write_text(TEXT, encoding="utf-8")
+def gather_roast(base):
+    # Keep the roast as one UTF-8 sentence and exactly one trailing newline.
+    blob = Path(base, SOURCE_FILE).read_text(encoding="utf-8")
+    flattened = blob.replace("\r\n", "\n").replace("\r", "\n")
+    sentence = flattened.strip("\n")
+    if not sentence or "\n" in sentence:
+        raise ValueError("roast entry must be one non-empty line")
+    return sentence + "\n"
+
+
+def deliver_roast(base=None):
+    root = os.getcwd() if base is None else base
+    payload = gather_roast(root)
+    os.makedirs(SINK_FOLDER, exist_ok=True)
+    target = os.path.join(SINK_FOLDER, SINK_FILE)
+    Path(target).write_text(payload, encoding="utf-8")
+    return Path(target)
 
 
 if __name__ == "__main__":
-    main()
+    deliver_roast()
